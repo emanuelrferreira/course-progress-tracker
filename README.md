@@ -1,6 +1,6 @@
 # 📊 Course Progress Tracker
 
-A comprehensive single-page application designed to track student progress, calculate attendance requirements, and project course completion dates for ICOT (Irish College of Technology).
+A comprehensive single-page application designed to track student progress, calculate attendance requirements, and course completion dates for ICOT College.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
