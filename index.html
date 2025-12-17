@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Progress Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <div class="logo-colors">
+                <div class="color-block teal"></div>
+                <div class="color-block orange"></div>
+                <div class="color-block magenta"></div>
+            </div>
+            <h1>Course Progress Tracker</h1>
+            <p>Calculate remaining days and attendance requirements</p>
+        </header>
+
+        <!-- Student Name Input (shared) -->
+        <section class="input-section">
+            <h3 style="margin-bottom: 20px; color: #333;">Student Information</h3>
+            <div class="input-group">
+                <div class="form-field">
+                    <label for="studentName">Student Name</label>
+                    <input type="text" id="studentName" placeholder="Enter student name">
+                </div>
+                <div class="form-field">
+                    <label for="daysCompleted">Total of Days (TD)</label>
+                    <input type="number" id="daysCompleted" placeholder="e.g., 106" min="0" max="125">
+                </div>
+            </div>
+            
+            <h4 style="margin: 25px 0 15px 0; color: #555;">Attendance Data</h4>
+            <div class="input-group">
+                <div class="form-field">
+                    <label for="totalClasses">Total of Classes (TC)</label>
+                    <input type="number" id="totalClasses" placeholder="e.g., 10" min="0">
+                </div>
+                <div class="form-field">
+                    <label for="present">Present (P)</label>
+                    <input type="number" id="present" placeholder="e.g., 6" min="0">
+                </div>
+                <div class="form-field">
+                    <label for="absent">Absent (A)</label>
+                    <input type="number" id="absent" placeholder="e.g., 4" min="0">
+                </div>
+            </div>
+            
+            <button onclick="calculateAll()">Calculate All</button>
+        </section>
+
+        <!-- SECTION 1: Days Remaining Calculation -->
+        <section id="section1" class="calculation-section hidden">
+            <div class="section-header section1-header">
+                <h2>📅 Days Remaining Calculator</h2>
+                <p>Based on 125 total course days</p>
+            </div>
+            
+            <div id="studentName1Display" class="student-header">
+                <h3>Student Progress</h3>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card teal">
+                    <div class="stat-label">Days Completed</div>
+                    <div class="stat-value" id="s1DaysCompleted">0</div>
+                    <div class="stat-sublabel">out of 125 total days</div>
+                </div>
+
+                <div class="stat-card orange">
+                    <div class="stat-label">Days Remaining</div>
+                    <div class="stat-value" id="s1DaysLeft">0</div>
+                    <div class="stat-sublabel">until course completion</div>
+                </div>
+
+                <div class="stat-card magenta">
+                    <div class="stat-label">Weeks Remaining</div>
+                    <div class="stat-value" id="s1WeeksLeft">0</div>
+                    <div class="stat-sublabel">approximately</div>
+                </div>
+
+                <div class="stat-card teal">
+                    <div class="stat-label">Week Decimal</div>
+                    <div class="stat-value" id="s1RoundValue">0</div>
+                    <div class="stat-sublabel">days left / 5</div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-section">
+                <h3>Course Completion Progress</h3>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="s1ProgressBar">0%</div>
+                </div>
+            </div>
+
+            <!-- Finish Date -->
+            <div class="date-display">
+                <div class="date-item">
+                    <span class="date-label">Estimated Finish Date:</span>
+                    <span class="date-value" id="s1FinishDate">-</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Attendance Calculation -->
+        <section id="section2" class="calculation-section hidden">
+            <div class="section-header section2-header">
+                <h2>👥 Attendance Analysis</h2>
+                <p>Based on 250 total classes (2 per day) - 85% required</p>
+            </div>
+
+            <div id="studentName2Display" class="student-header">
+                <h3>Attendance Report</h3>
+            </div>
+
+            <!-- Basic Stats -->
+            <div class="stats-grid">
+                <div class="stat-card teal">
+                    <div class="stat-label">Current Attendance</div>
+                    <div class="stat-value" id="s2CurrentAttendance">0%</div>
+                    <div class="stat-sublabel" id="s2CurrentFormula">P ÷ TC</div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-label">Total Classes</div>
+                    <div class="stat-value">250</div>
+                    <div class="stat-sublabel">2 classes per day</div>
+                </div>
+                <div class="stat-card teal">
+                    <div class="stat-label">Classes Attended</div>
+                    <div class="stat-value" id="s2ClassesAttended">0</div>
+                    <div class="stat-sublabel">until today</div>
+                </div>
+                <div class="stat-card magenta">
+                    <div class="stat-label">Classes Remaining</div>
+                    <div class="stat-value" id="s2ClassesRemaining">0</div>
+                    <div class="stat-sublabel">until course end</div>
+                </div>
+            </div>
+
+            <!-- Scenarios -->
+            <div class="scenario-container">
+                <div class="scenario-box optimistic">
+                    <h3>📈 Optimistic Scenario</h3>
+                    <p class="scenario-description">If student attends 100% from now on</p>
+                    <div class="scenario-stats">
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Projected Attendance:</span>
+                            <span class="scenario-value" id="s2OptimisticPercent">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="scenario-box realistic">
+                    <h3>⚖️ Realistic Scenario</h3>
+                    <p class="scenario-description">Maximum absences to maintain 85%</p>
+                    <div class="scenario-stats">
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Max Total Absences:</span>
+                            <span class="scenario-value" id="s2MaxAbsences">0</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Absences Already Taken:</span>
+                            <span class="scenario-value" id="s2AbsencesTaken">0</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Absences Remaining:</span>
+                            <span class="scenario-value highlight" id="s2AbsencesRemaining">0</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Minimum to Pass:</span>
+                            <span class="scenario-value" id="s2MinToPass">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Hours-Based Calculation with Different Durations -->
+        <section id="section3" class="calculation-section hidden">
+            <div class="section-header section3-header" onclick="toggleSection3()" style="cursor: pointer;">
+                <h2>⏱️ Hours-Based Progress Calculator</h2>
+                <p>Considers different class durations: 3h/day until 19/12 → 3.75h/day from 05/01 <span id="toggleIcon">▼</span></p>
+            </div>
+
+            <div id="section3Content" class="section3-content" style="display: none;">
+                <div id="studentName3Display" class="student-header">
+                    <h3>Hours Progress</h3>
+                </div>
+
+            <!-- Formula Breakdown -->
+            <div class="formula-breakdown">
+                <h3>📐 Calculation Breakdown</h3>
+                <div class="formula-steps">
+                    <div class="formula-step">
+                        <span class="step-number">1</span>
+                        <div class="step-content">
+                            <div class="step-label">Hours completed by 19/12/2025:</div>
+                            <div class="step-value" id="s3HoursDone">0h</div>
+                            <div class="step-formula" id="s3HoursDoneFormula">-</div>
+                        </div>
+                    </div>
+                    <div class="formula-step">
+                        <span class="step-number">2</span>
+                        <div class="step-content">
+                            <div class="step-label">Hours remaining:</div>
+                            <div class="step-value" id="s3HoursRemaining">0h</div>
+                            <div class="step-formula" id="s3HoursRemainingFormula">-</div>
+                        </div>
+                    </div>
+                    <div class="formula-step">
+                        <span class="step-number">3</span>
+                        <div class="step-content">
+                            <div class="step-label">Days needed (from 05/01 @ 3.75h/day):</div>
+                            <div class="step-value" id="s3DaysNeeded">0 days</div>
+                            <div class="step-formula" id="s3DaysNeededFormula">-</div>
+                        </div>
+                    </div>
+                    <div class="formula-step highlight">
+                        <span class="step-number">✓</span>
+                        <div class="step-content">
+                            <div class="step-label">Total Course Duration:</div>
+                            <div class="step-value" id="s3TotalDays">0 days</div>
+                            <div class="step-formula" id="s3TotalDaysFormula">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card teal">
+                    <div class="stat-label">Days Until 19/12</div>
+                    <div class="stat-value" id="s3DaysBy1912">0</div>
+                    <div class="stat-sublabel">@ 3h per day</div>
+                </div>
+
+                <div class="stat-card orange">
+                    <div class="stat-label">Days After 05/01</div>
+                    <div class="stat-value" id="s3DaysAfter0501">0</div>
+                    <div class="stat-sublabel">@ 3.75h per day</div>
+                </div>
+
+                <div class="stat-card magenta">
+                    <div class="stat-label">Total Course Days</div>
+                    <div class="stat-value" id="s3TotalCourseDays">0</div>
+                    <div class="stat-sublabel">from start to finish</div>
+                </div>
+
+                <div class="stat-card teal">
+                    <div class="stat-label">Total Classes</div>
+                    <div class="stat-value" id="s3TotalClasses">0</div>
+                    <div class="stat-sublabel">2 classes per day</div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-section">
+                <h3>Course Completion Progress</h3>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="s3ProgressBar">0%</div>
+                </div>
+            </div>
+
+            <!-- Finish Date -->
+            <div class="date-display">
+                <div class="date-item">
+                    <span class="date-label">Estimated Finish Date:</span>
+                    <span class="date-value" id="s3FinishDate">-</span>
+                </div>
+            </div>
+            </div> <!-- End of section3Content -->
+        </section>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
