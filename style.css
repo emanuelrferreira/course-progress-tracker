@@ -85,18 +85,21 @@ label {
 
 input[type="date"],
 input[type="text"],
-input[type="number"] {
+input[type="number"],
+select {
     width: 100%;
     padding: 12px;
     border: 2px solid #e0e0e0;
     border-radius: 10px;
     font-size: 16px;
     transition: border-color 0.3s;
+    background-color: white;
 }
 
 input[type="date"]:focus,
 input[type="text"]:focus,
-input[type="number"]:focus {
+input[type="number"]:focus,
+select:focus {
     outline: none;
     border-color: #1a7b7b;
 }
@@ -111,11 +114,67 @@ button {
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.2s, box-shadow 0.2s;
+    margin-top: 20px;
 }
 
 button:hover {
     transform: translateY(-2px);
     box-shadow: 0 5px 15px rgba(26, 123, 123, 0.3);
+}
+
+/* Student Info Header */
+.student-info-header {
+    background: linear-gradient(135deg, #1a7b7b 0%, #2a9b9b 100%);
+    padding: 30px;
+    border-radius: 20px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(26, 123, 123, 0.3);
+}
+
+.info-header-content h2 {
+    color: white;
+    font-size: 2em;
+    margin-bottom: 20px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.info-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.info-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 15px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+}
+
+.info-icon {
+    font-size: 24px;
+}
+
+.info-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.info-value {
+    font-size: 16px;
+    color: white;
+    font-weight: 600;
 }
 
 /* Calculation Sections */
@@ -266,6 +325,28 @@ button:hover {
     color: #999;
 }
 
+/* Finish Date Card - Special Styling */
+.finish-date-card {
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    border: 2px solid #4caf50;
+}
+
+.finish-date-card::before {
+    background: #4caf50 !important;
+    height: 5px;
+}
+
+.finish-date-card .stat-value {
+    color: #2e7d32 !important;
+    font-size: 1.8em;
+}
+
+.finish-disclaimer {
+    color: #f57c00 !important;
+    font-weight: 600;
+    font-size: 11px;
+}
+
 /* Progress Section */
 .progress-section {
     margin-bottom: 30px;
@@ -311,6 +392,7 @@ button:hover {
     justify-content: center;
     align-items: center;
     gap: 15px;
+    margin-bottom: 15px;
 }
 
 .date-label {
@@ -323,6 +405,16 @@ button:hover {
     font-size: 20px;
     font-weight: bold;
     color: #1a7b7b;
+}
+
+.date-disclaimer {
+    font-size: 13px;
+    color: #f57c00;
+    font-style: italic;
+    padding: 10px;
+    background: #fff3e0;
+    border-radius: 8px;
+    border-left: 3px solid #f57c00;
 }
 
 /* Formula Breakdown */

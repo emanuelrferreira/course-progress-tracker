@@ -28,39 +28,79 @@
                     <input type="text" id="studentName" placeholder="Enter student name">
                 </div>
                 <div class="form-field">
-                    <label for="daysCompleted">Total of Days (TD)</label>
-                    <input type="number" id="daysCompleted" placeholder="e.g., 106" min="0" max="125">
+                    <label for="courseStartDate">Course Start Date</label>
+                    <input type="date" id="courseStartDate" required>
+                </div>
+                <div class="form-field">
+                    <label for="shift">Current Shift</label>
+                    <select id="shift">
+                        <option value="AM">AM</option>
+                        <option value="PM">PM</option>
+                    </select>
                 </div>
             </div>
             
             <h4 style="margin: 25px 0 15px 0; color: #555;">Attendance Data</h4>
             <div class="input-group">
                 <div class="form-field">
-                    <label for="totalClasses">Total of Classes (TC)</label>
-                    <input type="number" id="totalClasses" placeholder="e.g., 10" min="0">
+                    <label for="totalClasses">Total Classes</label>
+                    <input type="number" id="totalClasses" placeholder="e.g., 212" min="0">
                 </div>
                 <div class="form-field">
-                    <label for="present">Present (P)</label>
-                    <input type="number" id="present" placeholder="e.g., 6" min="0">
+                    <label for="present">Present</label>
+                    <input type="number" id="present" placeholder="e.g., 178" min="0">
                 </div>
                 <div class="form-field">
-                    <label for="absent">Absent (A)</label>
-                    <input type="number" id="absent" placeholder="e.g., 4" min="0">
+                    <label for="absent">Absent</label>
+                    <input type="number" id="absent" placeholder="e.g., 34" min="0">
                 </div>
             </div>
             
             <button onclick="calculateAll()">Calculate All</button>
         </section>
 
+        <!-- Student Info Header (shown after calculation) -->
+        <section id="studentInfoHeader" class="student-info-header hidden">
+            <div class="info-header-content">
+                <h2 id="studentInfoName">Student Name</h2>
+                <div class="info-details">
+                    <div class="info-item">
+                        <span class="info-icon">📅</span>
+                        <div class="info-text">
+                            <span class="info-label">Start Date</span>
+                            <span class="info-value" id="infoStartDate">-</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">🕐</span>
+                        <div class="info-text">
+                            <span class="info-label">Shift</span>
+                            <span class="info-value" id="infoShift">-</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">📚</span>
+                        <div class="info-text">
+                            <span class="info-label">Schedule</span>
+                            <span class="info-value" id="infoSchedule">-</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">⏰</span>
+                        <div class="info-text">
+                            <span class="info-label">Hours/Day</span>
+                            <span class="info-value" id="infoHours">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- SECTION 1: Days Remaining Calculation -->
         <section id="section1" class="calculation-section hidden">
             <div class="section-header section1-header">
-                <h2>📅 Days Remaining Calculator</h2>
+                <h2>📅 Section 1: Days Remaining Calculator</h2>
                 <p>Based on 125 total course days</p>
-            </div>
-            
-            <div id="studentName1Display" class="student-header">
-                <h3>Student Progress</h3>
             </div>
 
             <div class="stats-grid">
@@ -82,10 +122,10 @@
                     <div class="stat-sublabel">approximately</div>
                 </div>
 
-                <div class="stat-card teal">
-                    <div class="stat-label">Week Decimal</div>
-                    <div class="stat-value" id="s1RoundValue">0</div>
-                    <div class="stat-sublabel">days left / 5</div>
+                <div class="stat-card teal finish-date-card">
+                    <div class="stat-label">Estimated Finish Date</div>
+                    <div class="stat-value" id="s1FinishDate">-</div>
+                    <div class="stat-sublabel finish-disclaimer">⚠️ Assumes no extra holidays taken</div>
                 </div>
             </div>
 
@@ -96,25 +136,13 @@
                     <div class="progress-bar" id="s1ProgressBar">0%</div>
                 </div>
             </div>
-
-            <!-- Finish Date -->
-            <div class="date-display">
-                <div class="date-item">
-                    <span class="date-label">Estimated Finish Date:</span>
-                    <span class="date-value" id="s1FinishDate">-</span>
-                </div>
-            </div>
         </section>
 
         <!-- SECTION 2: Attendance Calculation -->
         <section id="section2" class="calculation-section hidden">
             <div class="section-header section2-header">
-                <h2>👥 Attendance Analysis</h2>
+                <h2>👥 Section 2: Attendance Analysis</h2>
                 <p>Based on 250 total classes (2 per day) - 85% required</p>
-            </div>
-
-            <div id="studentName2Display" class="student-header">
-                <h3>Attendance Report</h3>
             </div>
 
             <!-- Basic Stats -->
@@ -122,7 +150,7 @@
                 <div class="stat-card teal">
                     <div class="stat-label">Current Attendance</div>
                     <div class="stat-value" id="s2CurrentAttendance">0%</div>
-                    <div class="stat-sublabel" id="s2CurrentFormula">P ÷ TC</div>
+                    <div class="stat-sublabel">attendance rate so far</div>
                 </div>
                 <div class="stat-card orange">
                     <div class="stat-label">Total Classes</div>
@@ -150,6 +178,18 @@
                         <div class="scenario-stat">
                             <span class="scenario-label">Projected Attendance:</span>
                             <span class="scenario-value" id="s2OptimisticPercent">0%</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Course Days Completed:</span>
+                            <span class="scenario-value" id="s2CourseDays">0 days</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Classes Attended:</span>
+                            <span class="scenario-value" id="s2OptPresent">0</span>
+                        </div>
+                        <div class="scenario-stat">
+                            <span class="scenario-label">Classes Missed:</span>
+                            <span class="scenario-value" id="s2OptAbsent">0</span>
                         </div>
                     </div>
                 </div>
@@ -182,14 +222,11 @@
         <!-- SECTION 3: Hours-Based Calculation with Different Durations -->
         <section id="section3" class="calculation-section hidden">
             <div class="section-header section3-header" onclick="toggleSection3()" style="cursor: pointer;">
-                <h2>⏱️ Hours-Based Progress Calculator</h2>
+                <h2>⏱️ Section 3: Hours-Based Progress Calculator</h2>
                 <p>Considers different class durations: 3h/day until 19/12 → 3.75h/day from 05/01 <span id="toggleIcon">▼</span></p>
             </div>
 
             <div id="section3Content" class="section3-content" style="display: none;">
-                <div id="studentName3Display" class="student-header">
-                    <h3>Hours Progress</h3>
-                </div>
 
             <!-- Formula Breakdown -->
             <div class="formula-breakdown">
@@ -270,6 +307,9 @@
                 <div class="date-item">
                     <span class="date-label">Estimated Finish Date:</span>
                     <span class="date-value" id="s3FinishDate">-</span>
+                </div>
+                <div class="date-disclaimer">
+                    ⚠️ This estimate assumes no extra holidays taken beyond the scheduled holiday break
                 </div>
             </div>
             </div> <!-- End of section3Content -->
