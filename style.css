@@ -122,6 +122,26 @@ button:hover {
     box-shadow: 0 5px 15px rgba(26, 123, 123, 0.3);
 }
 
+/* PDF Button */
+.pdf-button {
+    background: linear-gradient(135deg, #d32f2f 0%, #f44336 100%);
+    margin-left: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+}
+
+.pdf-button:hover {
+    background: linear-gradient(135deg, #b71c1c 0%, #d32f2f 100%);
+    box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4);
+}
+
+.pdf-icon {
+    font-size: 16px;
+}
+
 /* Student Info Header */
 .student-info-header {
     background: linear-gradient(135deg, #1a7b7b 0%, #2a9b9b 100%);
@@ -545,6 +565,7 @@ button:hover {
     display: flex;
     flex-direction: column;
     gap: 15px;
+    padding-bottom: 15px;
 }
 
 .scenario-stat {

@@ -171,17 +171,49 @@ function calculateAll() {
     // Fixed values
     const TOTAL_COURSE_DAYS = 125;
     const TOTAL_COURSE_CLASSES = 250;
+    const TOTAL_HOURS = 375;
     
-    // Calculate Section 1: Days Remaining (will need Section 3 data if PM and started before change)
-    // We'll calculate Section 3 first if needed
-    let section3FinishDate = null;
-    if (shift === 'PM' && startedBeforeChange) {
-        // Calculate Section 3 to get the accurate finish date
-        section3FinishDate = calculateSection3ForFinishDate(daysCompleted, shift, startDate);
+// Calculate finish date based on hours (more accurate)
+    let section1FinishDate = null;
+    
+    // Determine hours per day and calculate finish date based on shift and start date
+    if (shift === 'AM') {
+        // AM: Always 3h/day, 5 days per week (Mon-Fri)
+        const hoursPerDay = 3;
+        const hoursDone = daysCompleted * hoursPerDay;
+        const hoursRemaining = TOTAL_HOURS - hoursDone;
+        const daysNeeded = Math.ceil(hoursRemaining / hoursPerDay);
+        
+        const today = new Date();
+        section1FinishDate = addClassDays(today, daysNeeded, 'AM');
+    } else { // PM
+        if (startedBeforeChange) {
+            // PM started before change: Complex calculation
+            // Until 19/12: 3h/day, 5 days per week (Mon-Fri)
+            // After 05/01: 3.75h/day, 4 days per week (Mon-Thu)
+            const HOURS_PER_DAY_BEFORE = 3;
+            const HOURS_PER_DAY_AFTER = 3.75;
+            
+            const hoursDone = daysCompleted * HOURS_PER_DAY_BEFORE;
+            const hoursRemaining = TOTAL_HOURS - hoursDone;
+            const daysNeeded = Math.ceil(hoursRemaining / HOURS_PER_DAY_AFTER);
+            
+            const today = new Date();
+            section1FinishDate = addClassDays(today, daysNeeded, 'PM');
+        } else {
+            // PM started after change: Always 3.75h/day, 4 days per week (Mon-Thu)
+            const hoursPerDay = 3.75;
+            const hoursDone = daysCompleted * hoursPerDay;
+            const hoursRemaining = TOTAL_HOURS - hoursDone;
+            const daysNeeded = Math.ceil(hoursRemaining / hoursPerDay);
+            
+            const today = new Date();
+            section1FinishDate = addClassDays(today, daysNeeded, 'PM');
+        }
     }
     
     // Calculate Section 1: Days Remaining
-    calculateSection1(studentName, daysCompleted, TOTAL_COURSE_DAYS, shift, section3FinishDate);
+    calculateSection1(studentName, daysCompleted, TOTAL_COURSE_DAYS, shift, section1FinishDate);
     
     // Calculate Section 2: Attendance (using real attendance data and shift)
     calculateSection2(studentName, daysCompleted, totalClassesAttended, present, absent, TOTAL_COURSE_CLASSES, shift);
@@ -199,12 +231,24 @@ function calculateAll() {
     } else {
         document.getElementById('section3').classList.add('hidden');
     }
+    
+    // Show PDF button after calculation
+    document.getElementById('generatePdfBtn').classList.remove('hidden');
 }
 
 // SECTION 1: DAYS REMAINING CALCULATOR
-function calculateSection1(studentName, daysCompleted, totalDays, shift, section3FinishDate = null) {
-    // Simple calculation: 125 - days completed
-    const daysLeft = totalDays - daysCompleted;
+function calculateSection1(studentName, daysCompleted, totalDays, shift, finishDate) {
+    // Calculate actual days left based on finish date (counting class days from today)
+    const today = new Date();
+    let daysLeft = 0;
+    let currentDate = new Date(today);
+    
+    while (currentDate < finishDate) {
+        currentDate.setDate(currentDate.getDate() + 1);
+        if (isClassDay(currentDate, shift)) {
+            daysLeft++;
+        }
+    }
     
     // Calculate weeks remaining based on shift
     const daysPerWeek = shift === 'AM' ? 5 : 4;
@@ -212,17 +256,6 @@ function calculateSection1(studentName, daysCompleted, totalDays, shift, section
     
     // Calculate progress percentage
     const progressPercentage = ((daysCompleted / totalDays) * 100).toFixed(1);
-    
-    // Calculate finish date
-    let finishDate;
-    if (section3FinishDate) {
-        // Use Section 3's more accurate calculation (for PM students who started before change)
-        finishDate = section3FinishDate;
-    } else {
-        // Use simple calculation from today
-        const today = new Date();
-        finishDate = addClassDays(today, daysLeft, shift);
-    }
     
     // Update UI
     document.getElementById('s1DaysCompleted').textContent = daysCompleted;
@@ -472,3 +505,325 @@ function toggleSection3() {
     }
 }
 
+// Generate PDF Report
+
+// Generate PDF Report
+// Modern PDF Generation with Color Palette
+function generatePDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Get student info
+    const studentName = document.getElementById('studentName').value;
+    const startDate = document.getElementById('courseStartDate').value;
+    const shift = document.getElementById('shift').value;
+    const scheduleText = document.getElementById('infoSchedule').textContent;
+    const hoursText = document.getElementById('infoHours').textContent;
+    
+    // Get Section 1 data
+    const daysCompleted = document.getElementById('s1DaysCompleted').textContent;
+    const daysLeft = document.getElementById('s1DaysLeft').textContent;
+    const weeksLeft = document.getElementById('s1WeeksLeft').textContent;
+    const finishDate = document.getElementById('s1FinishDate').textContent;
+    const progressBar = document.getElementById('s1ProgressBar');
+    const progressPercent = parseFloat(progressBar.textContent);
+    
+    // Get Section 2 data
+    const currentAttendance = document.getElementById('s2CurrentAttendance').textContent;
+    const classesAttended = document.getElementById('s2ClassesAttended').textContent;
+    const classesRemaining = document.getElementById('s2ClassesRemaining').textContent;
+    const optimisticPercent = document.getElementById('s2OptimisticPercent').textContent;
+    const maxAbsences = document.getElementById('s2MaxAbsences').textContent;
+    const absencesTaken = document.getElementById('s2AbsencesTaken').textContent;
+    const absencesRemaining = document.getElementById('s2AbsencesRemaining').textContent;
+    
+    // Color Palette
+    const colors = {
+        teal: [26, 123, 123],
+        tealLight: [232, 245, 245],
+        orange: [245, 166, 35],
+        orangeLight: [255, 248, 239],
+        magenta: [208, 0, 111],
+        magentaLight: [252, 232, 243],
+        green: [76, 175, 80],
+        greenLight: [232, 245, 233],
+        gray: [100, 100, 100],
+        lightGray: [250, 250, 250],
+        white: [255, 255, 255]
+    };
+    
+    let yPos = 0;
+    
+    // ===== MODERN HEADER =====
+    // Gradient background (simulated with overlapping rectangles)
+    for (let i = 0; i < 40; i++) {
+        const alpha = 1 - (i / 40) * 0.3;
+        const color = colors.teal.map(c => Math.min(255, c + i * 1.5));
+        doc.setFillColor(color[0], color[1], color[2]);
+        doc.rect(0, i, 210, 1, 'F');
+    }
+    
+    // White overlay for text readability
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(28);
+    doc.setFont(undefined, 'bold');
+    doc.text('PROGRESS REPORT', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'normal');
+    doc.text('ICOT College', 105, 28, { align: 'center' });
+    
+    yPos = 50;
+    
+    // ===== STUDENT INFO CARD =====
+    // Card shadow
+    doc.setFillColor(230, 230, 230);
+    doc.roundedRect(16, yPos + 1, 178, 28, 3, 3, 'F');
+    
+    // Card background
+    doc.setFillColor(...colors.white);
+    doc.roundedRect(15, yPos, 178, 28, 3, 3, 'F');
+    
+    // Border accent
+    doc.setDrawColor(...colors.teal);
+    doc.setLineWidth(0.8);
+    doc.line(15, yPos, 15, yPos + 28);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    doc.text('STUDENT', 20, yPos + 6);
+    
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'bold');
+    doc.text(studentName, 20, yPos + 12);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('Shift: ' + shift + '  •  Start: ' + new Date(startDate).toLocaleDateString('en-GB'), 20, yPos + 17);
+    doc.text('Schedule: ' + scheduleText.replace(/→/g, 'to'), 20, yPos + 22);
+    doc.text('Hours: ' + hoursText.replace(/→/g, 'to'), 20, yPos + 26);
+    
+    yPos += 38;
+    
+    // ===== METRICS GRID (2x2) =====
+    const metrics = [
+        { label: 'Days Completed', value: daysCompleted + '/125', color: colors.teal, bg: colors.tealLight },
+        { label: 'Days Remaining', value: daysLeft, color: colors.orange, bg: colors.orangeLight },
+        { label: 'Weeks Left', value: '~' + weeksLeft, color: colors.magenta, bg: colors.magentaLight },
+        { label: 'Current Attendance', value: currentAttendance, color: colors.teal, bg: colors.tealLight }
+    ];
+    
+    let xPos = 15;
+    let gridY = yPos;
+    
+    for (let i = 0; i < metrics.length; i++) {
+        const metric = metrics[i];
+        const cardWidth = 86;
+        const cardHeight = 22;
+        
+        if (i === 2) {
+            gridY += 28;
+            xPos = 15;
+        }
+        
+        // Card shadow
+        doc.setFillColor(235, 235, 235);
+        doc.roundedRect(xPos + 1, gridY + 1, cardWidth, cardHeight, 2, 2, 'F');
+        
+        // Card background
+        doc.setFillColor(...metric.bg);
+        doc.roundedRect(xPos, gridY, cardWidth, cardHeight, 2, 2, 'F');
+        
+        // Label
+        doc.setTextColor(...colors.gray);
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text(metric.label.toUpperCase(), xPos + 5, gridY + 6);
+        
+        // Value
+        doc.setTextColor(...metric.color);
+        doc.setFontSize(16);
+        doc.setFont(undefined, 'bold');
+        doc.text(metric.value, xPos + 5, gridY + 16);
+        
+        xPos += cardWidth + 7;
+    }
+    
+    yPos = gridY + 28 + 8;
+    
+    // ===== PROGRESS BAR =====
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(9);
+    doc.setFont(undefined, 'bold');
+    doc.text('COURSE COMPLETION', 15, yPos);
+    
+    yPos += 5;
+    
+    // Progress bar background
+    doc.setFillColor(240, 240, 240);
+    doc.roundedRect(15, yPos, 178, 8, 4, 4, 'F');
+    
+    // Progress bar fill (gradient effect)
+    const progressWidth = (178 * progressPercent) / 100;
+    for (let i = 0; i < progressWidth; i++) {
+        const ratio = i / progressWidth;
+        const r = colors.teal[0] + (colors.magenta[0] - colors.teal[0]) * ratio;
+        const g = colors.teal[1] + (colors.magenta[1] - colors.teal[1]) * ratio;
+        const b = colors.teal[2] + (colors.magenta[2] - colors.teal[2]) * ratio;
+        doc.setFillColor(r, g, b);
+        doc.rect(15 + i, yPos, 1, 8, 'F');
+    }
+    
+    // Progress percentage
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'bold');
+    doc.text(progressPercent + '%', 15 + progressWidth - 15, yPos + 5.5);
+    
+    yPos += 15;
+    
+    // ===== FINISH DATE HIGHLIGHT =====
+    // Card shadow
+    doc.setFillColor(235, 235, 235);
+    doc.roundedRect(16, yPos + 1, 178, 18, 3, 3, 'F');
+    
+    // Card with gradient border
+    doc.setFillColor(...colors.greenLight);
+    doc.roundedRect(15, yPos, 178, 18, 3, 3, 'F');
+    
+    // Left accent bar
+    doc.setFillColor(...colors.green);
+    doc.roundedRect(15, yPos, 4, 18, 3, 3, 'F');
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('ESTIMATED FINISH DATE', 24, yPos + 6);
+    
+    doc.setTextColor(...colors.green);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(finishDate, 24, yPos + 14);
+    
+    doc.setTextColor(...colors.orange);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'italic');
+    doc.text('* Assumes no extra holidays taken', 110, yPos + 14);
+    
+    yPos += 26;
+    
+    // ===== ATTENDANCE SECTION HEADER =====
+    doc.setFillColor(...colors.magentaLight);
+    doc.rect(0, yPos, 210, 10, 'F');
+    
+    doc.setTextColor(...colors.magenta);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('ATTENDANCE ANALYSIS', 15, yPos + 6.5);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'normal');
+    doc.text('85% attendance required', 125, yPos + 6.5);
+    
+    yPos += 16;
+    
+    // ===== SCENARIOS SIDE BY SIDE =====
+    // Optimistic Scenario
+    xPos = 15;
+    const scenarioWidth = 86;
+    
+    // Shadow
+    doc.setFillColor(235, 235, 235);
+    doc.roundedRect(xPos + 1, yPos + 1, scenarioWidth, 45, 3, 3, 'F');
+    
+    // Card
+    doc.setFillColor(240, 252, 242);
+    doc.roundedRect(xPos, yPos, scenarioWidth, 45, 3, 3, 'F');
+    
+    // Top accent
+    doc.setFillColor(76, 175, 80);
+    doc.roundedRect(xPos, yPos, scenarioWidth, 3, 3, 3, 'F');
+    
+    doc.setTextColor(76, 175, 80);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'bold');
+    doc.text('Optimistic', xPos + 5, yPos + 10);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'italic');
+    doc.text('100% attendance from now', xPos + 5, yPos + 15);
+    
+    doc.setTextColor(76, 175, 80);
+    doc.setFontSize(22);
+    doc.setFont(undefined, 'bold');
+    doc.text(optimisticPercent, xPos + 5, yPos + 30);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(7);
+    doc.text('projected attendance', xPos + 5, yPos + 36);
+    
+    // Realistic Scenario
+    xPos = 107;
+    
+    // Shadow
+    doc.setFillColor(235, 235, 235);
+    doc.roundedRect(xPos + 1, yPos + 1, scenarioWidth, 45, 3, 3, 'F');
+    
+    // Card
+    doc.setFillColor(...colors.magentaLight);
+    doc.roundedRect(xPos, yPos, scenarioWidth, 45, 3, 3, 'F');
+    
+    // Top accent
+    doc.setFillColor(...colors.magenta);
+    doc.roundedRect(xPos, yPos, scenarioWidth, 3, 3, 3, 'F');
+    
+    doc.setTextColor(...colors.magenta);
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'bold');
+    doc.text('Realistic', xPos + 5, yPos + 10);
+    
+    doc.setTextColor(...colors.gray);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'italic');
+    doc.text('To maintain 85% minimum', xPos + 5, yPos + 15);
+    
+    // Stats
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'normal');
+    doc.text('Max Absences:', xPos + 5, yPos + 22);
+    doc.setFont(undefined, 'bold');
+    doc.text(maxAbsences, xPos + 65, yPos + 22);
+    
+    doc.setFont(undefined, 'normal');
+    doc.text('Already Taken:', xPos + 5, yPos + 27);
+    doc.setFont(undefined, 'bold');
+    doc.text(absencesTaken, xPos + 65, yPos + 27);
+    
+    doc.setFont(undefined, 'normal');
+    doc.text('Remaining:', xPos + 5, yPos + 32);
+    
+    doc.setTextColor(...colors.magenta);
+    doc.setFontSize(16);
+    doc.setFont(undefined, 'bold');
+    doc.text(absencesRemaining, xPos + 5, yPos + 41);
+    
+    // ===== FOOTER =====
+    yPos = 280;
+    doc.setDrawColor(220, 220, 220);
+    doc.setLineWidth(0.3);
+    doc.line(15, yPos, 195, yPos);
+    
+    doc.setTextColor(150, 150, 150);
+    doc.setFontSize(7);
+    doc.setFont(undefined, 'italic');
+    const now = new Date();
+    doc.text('Generated on ' + now.toLocaleDateString('en-GB') + ' at ' + now.toLocaleTimeString('en-GB'), 105, yPos + 4, { align: 'center' });
+    
+    // Save
+    doc.save(studentName.replace(/\s+/g, '_') + '_Progress_Report.pdf');
+}
